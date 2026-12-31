@@ -46,6 +46,11 @@ impl Scheduler {
 
         Self { slots, queue }
     }
+
+    pub fn next_due(&self) -> Option<Instant> {
+        let Reverse((due, _)) = self.queue.peek()?;
+        Some(*due)
+    }
 }
 
 #[cfg(test)]
@@ -93,5 +98,27 @@ mod tests {
         assert_eq!(scheduler.queue.pop(), Some(Reverse((now, 0))));
         assert_eq!(scheduler.queue.pop(), Some(Reverse((now, 1))));
         assert_eq!(scheduler.queue.pop(), None);
+    }
+
+    #[test]
+    fn next_due_is_the_earliest_time() {
+        let now = Instant::now();
+        let early = now + Duration::from_secs(10);
+        let late = now + Duration::from_secs(30);
+
+        let mut scheduler = Scheduler::new(vec![entry("a"), entry("b")], now);
+        scheduler.queue.clear();
+        scheduler.queue.push(Reverse((late, 0)));
+        scheduler.queue.push(Reverse((early, 1)));
+
+        assert_eq!(scheduler.next_due(), Some(early));
+        assert_eq!(scheduler.next_due(), Some(early));
+    }
+
+    #[test]
+    fn next_due_is_none_without_jobs() {
+        let scheduler = Scheduler::new(vec![], Instant::now());
+
+        assert_eq!(scheduler.next_due(), None);
     }
 }
