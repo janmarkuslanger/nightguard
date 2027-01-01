@@ -1,5 +1,5 @@
-use crate::scheduler::{Context, Error, Job};
 use rustix::fs::statvfs;
+use scheduler::{Context, Error, Job};
 use serde::Deserialize;
 
 #[derive(Debug, Deserialize)]

@@ -229,6 +229,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "nightguard"
+version = "0.1.0"
+dependencies = [
+ "nightguard-scheduler",
+ "rustix",
+ "serde",
+ "toml",
+ "ureq",
+]
+
+[[package]]
+name = "nightguard-scheduler"
+version = "0.1.0"
+
+[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -282,16 +297,6 @@ dependencies = [
  "libc",
  "untrusted",
  "windows-sys",
-]
-
-[[package]]
-name = "rounds"
-version = "0.1.0"
-dependencies = [
- "rustix",
- "serde",
- "toml",
- "ureq",
 ]
 
 [[package]]

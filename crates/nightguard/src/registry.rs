@@ -1,4 +1,4 @@
-use crate::scheduler::{Error, Job};
+use scheduler::{Error, Job};
 use std::collections::HashMap;
 
 pub type BuildFn = Box<dyn Fn(toml::Table) -> Result<Box<dyn Job>, Error>>;
@@ -26,7 +26,7 @@ impl Registry {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::scheduler::Context;
+    use scheduler::Context;
 
     struct FakeJob;
 

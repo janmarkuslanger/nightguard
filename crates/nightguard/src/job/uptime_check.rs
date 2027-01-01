@@ -1,4 +1,4 @@
-use crate::scheduler::{Context, Error, Job};
+use scheduler::{Context, Error, Job};
 use serde::Deserialize;
 
 #[derive(Deserialize, Debug)]

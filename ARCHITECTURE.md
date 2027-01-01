@@ -2,31 +2,42 @@
 
 ## Overview
 
-`rounds` runs jobs at fixed intervals and reports when a job's result changes. The scheduler decides when a job runs; the job decides what it does.
+nightguard runs jobs at fixed intervals and reports when a job's result changes. The scheduler decides when a job runs; the job decides what it does.
+
+The project is a Cargo workspace with two crates:
+
+| Crate | Path | Content |
+| --- | --- | --- |
+| `nightguard-scheduler` | `crates/scheduler` | library: scheduler and job interface |
+| `nightguard` | `crates/nightguard` | binary: config, registry, job types, main loop |
+
+`nightguard` imports the library under the name `scheduler`.
 
 ```text
+nightguard                      nightguard-scheduler
+
 main ──▶ config
      ──▶ registry ───┐
-     ──▶ job types ──┼──▶ scheduler
+     ──▶ job types ──┼────────▶ scheduler
      ────────────────┘
 ```
 
 ## Modules
 
-| Module | Knows | Does not know |
-| --- | --- | --- |
-| `scheduler` | `Job` trait, queue, intervals, last state | job types, config, I/O |
-| `registry` | type names and their build functions | concrete job types, intervals, config file |
-| `job/<type>` | its own settings and dependencies | other job types |
-| `config` | file format, general fields | job types |
-| `main` | wires everything, sleeps, reports | no own logic |
+| Crate | Module | Knows | Does not know |
+| --- | --- | --- | --- |
+| `nightguard-scheduler` | `scheduler` (`lib.rs`) | `Job` trait, queue, intervals, last state | job types, config, I/O |
+| `nightguard` | `registry` | type names and their build functions | concrete job types, intervals, config file |
+| `nightguard` | `job/<type>` | its own settings and dependencies | other job types |
+| `nightguard` | `config` | file format, general fields | job types |
+| `nightguard` | `main` | wires everything, sleeps, reports | no own logic |
 
-Dependencies point towards `scheduler`, never away from it.
+Dependencies point towards `nightguard-scheduler`, never away from it.
 
 ## Rules
 
-1. `scheduler`, including the job interface, uses only `std`.
-2. Each job type owns its dependencies, behind a Cargo feature of the same name.
+1. `nightguard-scheduler`, including the job interface, uses only `std` and has no dependencies.
+2. Each job type owns its dependencies, behind a Cargo feature of the same name in `nightguard`.
 3. Only `main` lists the built-in job types.
 
 ## Responsibilities
@@ -50,7 +61,7 @@ Dependencies point towards `scheduler`, never away from it.
 
 | Topic | Decision | Reason |
 | --- | --- | --- |
-| Trait location | `Job` in `scheduler` | Stable core; job types change often |
+| Trait location | `Job` in `nightguard-scheduler` | Stable core; job types change often |
 | Job dependencies | One Cargo feature per job type | Core builds without any job dependency |
 | Job result | OK or error with text | Simplest contract for any job |
 | Time | Passed in; `main` sleeps | Scheduler is pure logic, tests need no waiting |
@@ -68,7 +79,7 @@ Built bottom up. Unit tests cover nearly everything; integration tests where use
 
 | Extension | Where | Change to existing code |
 | --- | --- | --- |
-| New job type | `job/<type>.rs` | list it in `job.rs`, register it in `main`, add its Cargo feature |
-| Runtime plugins | a loader that adds job types to the registry | call the loader in `main` |
-| Second output target | `report` becomes a trait | `main` only |
-| Worker threads | scheduler runs jobs on threads | `scheduler` only |
+| New job type | `crates/nightguard/src/job/<type>.rs` | list it in `job.rs`, register it in `main.rs`, add its Cargo feature in `crates/nightguard/Cargo.toml` |
+| Runtime plugins | a loader in `nightguard` that adds job types to the registry | call the loader in `main` |
+| Second output target | `report` in `nightguard` becomes a trait | `main` only |
+| Worker threads | scheduler runs jobs on threads | `nightguard-scheduler` only |

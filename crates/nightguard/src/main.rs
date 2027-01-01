@@ -1,7 +1,6 @@
 mod config;
 mod job;
 mod registry;
-mod scheduler;
 
 use registry::Registry;
 use scheduler::{Change, Entry, Error, Scheduler};
@@ -54,7 +53,7 @@ fn run_loop(mut scheduler: Scheduler) {
 fn run() -> Result<(), Error> {
     let path = std::env::args()
         .nth(1)
-        .ok_or("usage: rounds <config.toml>")?;
+        .ok_or("usage: nightguard <config.toml>")?;
 
     let mut registry = Registry::default();
     #[cfg(feature = "uptime-check")]

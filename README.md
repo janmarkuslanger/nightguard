@@ -1,11 +1,10 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
-  <img src="assets/logo-light.svg" alt="rounds" width="320">
-</picture>
+# nightguard
 
-A small, extensible job scheduler for your servers.
+nightguard looks after your server by running small jobs at fixed intervals. Today it watches websites and disks.
 
-`rounds` runs jobs at fixed intervals and tells you when a result changes: once when a job starts failing, once when it recovers.
+It tells you when a result changes: once when a job starts failing, once when it recovers.
+
+nightguard is not limited to monitoring. **Planned, not available yet:** other recurring jobs, such as backups.
 
 > Early stage. Alerts and prebuilt binaries are not available yet.
 
@@ -14,7 +13,7 @@ A small, extensible job scheduler for your servers.
 Requires [Rust](https://rustup.rs).
 
 ```sh
-cargo install --git https://github.com/janmarkuslanger/rounds
+cargo install --git https://github.com/janmarkuslanger/nightguard nightguard
 ```
 
 Create a `config.toml`:
@@ -36,7 +35,7 @@ with    = { path = "/", max_percent = 85 }
 ```
 
 ```sh
-rounds config.toml
+nightguard config.toml
 ```
 
 ```text
@@ -87,12 +86,12 @@ Fails when a file system is fuller than allowed. The percentage is calculated li
 
 ## Add a job type
 
-Job types are compiled in. Each one is a Cargo feature with its own dependencies.
+Job types are compiled in. They live in the `nightguard` crate (`crates/nightguard`). Each one is a Cargo feature with its own dependencies.
 
-**1.** Create `src/job/file_exists.rs`:
+**1.** Create `crates/nightguard/src/job/file_exists.rs`:
 
 ```rust
-use crate::scheduler::{Context, Error, Job};
+use scheduler::{Context, Error, Job};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -114,21 +113,21 @@ pub fn build(with: toml::Table) -> Result<Box<dyn Job>, Error> {
 }
 ```
 
-**2.** List the module in `src/job.rs`:
+**2.** List the module in `crates/nightguard/src/job.rs`:
 
 ```rust
 #[cfg(feature = "file-exists")]
 pub mod file_exists;
 ```
 
-**3.** Register it in `src/main.rs`:
+**3.** Register it in `crates/nightguard/src/main.rs`:
 
 ```rust
 #[cfg(feature = "file-exists")]
 registry.register("file-exists", Box::new(job::file_exists::build));
 ```
 
-**4.** Add the feature in `Cargo.toml`, with its dependencies if it has any:
+**4.** Add the feature in `crates/nightguard/Cargo.toml`, with its dependencies if it has any:
 
 ```toml
 [features]

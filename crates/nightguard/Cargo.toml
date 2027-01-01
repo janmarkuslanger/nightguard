@@ -1,0 +1,16 @@
+[package]
+name = "nightguard"
+version = "0.1.0"
+edition = "2024"
+
+[features]
+default = ["uptime-check", "disk-check"]
+uptime-check = ["dep:ureq"]
+disk-check = ["dep:rustix"]
+
+[dependencies]
+rustix = { version = "1.1.7", features = ["fs"], optional = true }
+scheduler = { package = "nightguard-scheduler", path = "../scheduler" }
+serde = { version = "1.0.230", features = ["derive"] }
+toml = "1.2.3"
+ureq = { version = "3.6.1", optional = true }
