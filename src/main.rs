@@ -57,6 +57,7 @@ fn run() -> Result<(), Error> {
         .ok_or("usage: rounds <config.toml>")?;
 
     let mut registry = Registry::default();
+    #[cfg(feature = "uptime-check")]
     registry.register("uptime-check", Box::new(job::uptime_check::build));
 
     let entries = load(&path, &registry)?;

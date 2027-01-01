@@ -3,7 +3,11 @@ name = "rounds"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+default = ["uptime-check"]
+uptime-check = ["dep:ureq"]
+
 [dependencies]
 serde = { version = "1.0.230", features = ["derive"] }
 toml = "1.2.3"
-ureq = "3.6.1"
+ureq = { version = "3.6.1", optional = true }
