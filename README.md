@@ -26,6 +26,13 @@ type    = "uptime-check"
 every   = 60
 timeout = 10
 with    = { url = "https://example.com" }
+
+[[job]]
+name    = "disk-root"
+type    = "disk-check"
+every   = 600
+timeout = 5
+with    = { path = "/", max_percent = 85 }
 ```
 
 ```sh
@@ -34,6 +41,7 @@ rounds config.toml
 
 ```text
 website: OK
+disk-root: OK
 website: FAILED expected status 200, got 500
 website: OK
 ```
@@ -54,6 +62,11 @@ Mistakes in the config stop the start with an error message.
 
 ## Job types
 
+| Type | Checks |
+| --- | --- |
+| [`uptime-check`](#uptime-check) | a URL answers with the expected status |
+| [`disk-check`](#disk-check) | a file system has enough free space |
+
 ### uptime-check
 
 Requests a URL and compares the HTTP status. Redirects are not followed.
@@ -62,6 +75,15 @@ Requests a URL and compares the HTTP status. Redirects are not followed.
 | --- | --- | --- |
 | `url` | yes | starts with `http://` or `https://` |
 | `status` | no | expected status, default `200` |
+
+### disk-check
+
+Fails when a file system is fuller than allowed. The percentage is calculated like in `df`. Use it for local file systems only: the check has no timeout and can hang on a network mount.
+
+| Setting | Required | Description |
+| --- | --- | --- |
+| `path` | yes | any path on the file system |
+| `max_percent` | yes | highest allowed usage, 1 to 99 |
 
 ## Add a job type
 
@@ -110,7 +132,7 @@ registry.register("file-exists", Box::new(job::file_exists::build));
 
 ```toml
 [features]
-default = ["uptime-check", "file-exists"]
+default = ["uptime-check", "disk-check", "file-exists"]
 file-exists = []
 ```
 
