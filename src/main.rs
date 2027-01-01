@@ -1,8 +1,9 @@
 mod config;
 mod job;
+mod registry;
 mod scheduler;
 
-use job::Registry;
+use registry::Registry;
 use scheduler::{Change, Context, Entry, Error, Job, Scheduler};
 use serde::Deserialize;
 use std::{

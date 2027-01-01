@@ -5,12 +5,10 @@
 `rounds` runs jobs at fixed intervals and reports when a job's result changes. The scheduler decides when a job runs; the job decides what it does.
 
 ```text
-            main
-         ┌───┼──────────┐
-         ▼   ▼          ▼
-    config  job ───▶ scheduler
-             │          ▲
-        http, disk ─────┘  (implement Job)
+main ──▶ config
+     ──▶ registry ───┐
+     ──▶ job types ──┼──▶ scheduler
+     ────────────────┘
 ```
 
 ## Modules
@@ -18,7 +16,7 @@
 | Module | Knows | Does not know |
 | --- | --- | --- |
 | `scheduler` | `Job` trait, queue, intervals, last state | job types, config, I/O |
-| `job` | `Registry`: type name to build function | intervals, config file |
+| `registry` | type names and their build functions | concrete job types, intervals, config file |
 | `job/<type>` | its own settings and dependencies | other job types |
 | `config` | file format, general fields | job types |
 | `main` | wires everything, sleeps, reports | no own logic |
@@ -70,7 +68,7 @@ Built bottom up. Unit tests cover nearly everything; integration tests where use
 
 | Extension | Where | Change to existing code |
 | --- | --- | --- |
-| New job type | `job/<type>.rs` | register it in `main`, add its Cargo feature |
+| New job type | `job/<type>.rs` | list it in `job.rs`, register it in `main`, add its Cargo feature |
 | Runtime plugins | a loader that adds job types to the registry | call the loader in `main` |
 | Second output target | `report` becomes a trait | `main` only |
 | Worker threads | scheduler runs jobs on threads | `scheduler` only |
