@@ -1,12 +1,11 @@
-# nightguard
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+  <img src="assets/logo-light.svg" alt="nightguard" width="380">
+</picture>
 
-nightguard looks after your server by running small jobs at fixed intervals. Today it watches websites and disks.
+Looks after your server by running small jobs at fixed intervals.
 
-It tells you when a result changes: once when a job starts failing, once when it recovers.
-
-nightguard is not limited to monitoring. **Planned, not available yet:** other recurring jobs, such as backups.
-
-> Early stage. Alerts and prebuilt binaries are not available yet.
+`nightguard` tells you when a result changes: once when a job starts failing, once when it recovers. Today it watches websites and disks. Other recurring jobs, such as backups, are planned.
 
 ## Quickstart
 
