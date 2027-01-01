@@ -5,4 +5,117 @@
 
 A small, extensible job scheduler for your servers.
 
----
+`rounds` runs jobs at fixed intervals and tells you when a result changes: once when a job starts failing, once when it recovers.
+
+> Early stage. Alerts and prebuilt binaries are not available yet.
+
+## Quickstart
+
+Requires [Rust](https://rustup.rs).
+
+```sh
+cargo install --git https://github.com/janmarkuslanger/rounds
+```
+
+Create a `config.toml`:
+
+```toml
+[[job]]
+name    = "website"
+type    = "uptime-check"
+every   = 60
+timeout = 10
+with    = { url = "https://example.com" }
+```
+
+```sh
+rounds config.toml
+```
+
+```text
+website: OK
+website: FAILED expected status 200, got 500
+website: OK
+```
+
+## Configuration
+
+Every job has the same five fields:
+
+| Field | Description |
+| --- | --- |
+| `name` | unique name, shown in the output |
+| `type` | job type, see below |
+| `every` | interval in seconds |
+| `timeout` | maximum run time in seconds, at most `every` |
+| `with` | settings of the job type |
+
+Mistakes in the config stop the start with an error message.
+
+## Job types
+
+### uptime-check
+
+Requests a URL and compares the HTTP status. Redirects are not followed.
+
+| Setting | Required | Description |
+| --- | --- | --- |
+| `url` | yes | starts with `http://` or `https://` |
+| `status` | no | expected status, default `200` |
+
+## Add a job type
+
+Job types are compiled in. Each one is a Cargo feature with its own dependencies.
+
+**1.** Create `src/job/file_exists.rs`:
+
+```rust
+use crate::scheduler::{Context, Error, Job};
+use serde::Deserialize;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FileExists {
+    path: String,
+}
+
+impl Job for FileExists {
+    fn run(&self, _ctx: &Context) -> Result<(), Error> {
+        std::fs::metadata(&self.path)?;
+        Ok(())
+    }
+}
+
+pub fn build(with: toml::Table) -> Result<Box<dyn Job>, Error> {
+    let job: FileExists = with.try_into()?;
+    Ok(Box::new(job))
+}
+```
+
+**2.** List the module in `src/job.rs`:
+
+```rust
+#[cfg(feature = "file-exists")]
+pub mod file_exists;
+```
+
+**3.** Register it in `src/main.rs`:
+
+```rust
+#[cfg(feature = "file-exists")]
+registry.register("file-exists", Box::new(job::file_exists::build));
+```
+
+**4.** Add the feature in `Cargo.toml`, with its dependencies if it has any:
+
+```toml
+[features]
+default = ["uptime-check", "file-exists"]
+file-exists = []
+```
+
+A job must respect `ctx.timeout` and keep no state between runs. See [ARCHITECTURE.md](ARCHITECTURE.md) for the full rules.
+
+## License
+
+[Apache 2.0](LICENSE)
