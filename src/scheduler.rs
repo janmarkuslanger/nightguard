@@ -63,16 +63,26 @@ impl Scheduler {
         }
 
         let Reverse((due, index)) = self.queue.pop()?;
-        let entry = &self.slots[index].entry;
+        let slot = &mut self.slots[index];
+        let entry = &slot.entry;
 
         let ctx = Context {
             timeout: entry.timeout,
         };
 
         let result = entry.job.run(&ctx);
+
         let next = due + entry.every;
         let next = if next > now { next } else { now + entry.every };
         self.queue.push(Reverse((next, index)));
+
+        let ok = result.is_ok();
+        let changed = slot.last_ok != Some(ok);
+        slot.last_ok = Some(ok);
+
+        if !changed {
+            return None;
+        }
 
         Some(Change {
             name: entry.name.clone(),
@@ -196,5 +206,29 @@ mod tests {
             scheduler.next_due(),
             Some(much_later + Duration::from_secs(60))
         );
+    }
+
+    #[test]
+    fn run_next_reports_nothing_when_the_result_stays_the_same() {
+        let now = Instant::now();
+        let mut scheduler = Scheduler::new(vec![entry("a")], now);
+
+        let first = scheduler.run_next(now);
+        let second = scheduler.run_next(now + Duration::from_secs(60));
+
+        assert!(first.is_some());
+        assert!(second.is_none());
+    }
+
+    #[test]
+    fn run_next_reports_when_the_result_changes() {
+        let now = Instant::now();
+        let mut scheduler = Scheduler::new(vec![entry("a")], now);
+        scheduler.slots[0].last_ok = Some(true);
+
+        let change = scheduler.run_next(now).unwrap();
+
+        assert!(change.result.is_err());
+        assert_eq!(scheduler.slots[0].last_ok, Some(false));
     }
 }
