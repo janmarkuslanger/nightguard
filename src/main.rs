@@ -59,6 +59,8 @@ fn run() -> Result<(), Error> {
     let mut registry = Registry::default();
     #[cfg(feature = "uptime-check")]
     registry.register("uptime-check", Box::new(job::uptime_check::build));
+    #[cfg(feature = "disk-check")]
+    registry.register("disk-check", Box::new(job::disk_check::build));
 
     let entries = load(&path, &registry)?;
     run_loop(Scheduler::new(entries, Instant::now()));

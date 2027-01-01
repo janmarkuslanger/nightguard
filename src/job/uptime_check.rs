@@ -3,10 +3,10 @@ use serde::Deserialize;
 
 #[derive(Deserialize, Debug)]
 #[serde(deny_unknown_fields)]
-pub struct UptimeCheck {
-    pub url: String,
+struct UptimeCheck {
+    url: String,
     #[serde(default = "default_status")]
-    pub status: u16,
+    status: u16,
 }
 
 impl Job for UptimeCheck {

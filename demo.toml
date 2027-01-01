@@ -4,3 +4,10 @@ type = "uptime-check"
 every = 2
 timeout = 1
 with = { url = "http://127.0.0.1:8080" }
+
+[[job]]
+name    = "disk-root"
+type    = "disk-check"
+every   = 600
+timeout = 5
+with    = { path = "/", max_percent = 99 }
