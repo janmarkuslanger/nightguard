@@ -3,7 +3,7 @@
   <img src="assets/logo-light.svg" alt="nightguard" width="380">
 </picture>
 
-Looks after your server by running small jobs at fixed intervals.
+Looks after your server by running recurring jobs.
 
 `nightguard` tells you when a result changes: once when a job starts failing, once when it recovers. Today it watches websites and disks. Other recurring jobs, such as backups, are planned.
 
