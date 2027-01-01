@@ -1,4 +1,5 @@
 mod config;
+mod job;
 mod scheduler;
 
 use scheduler::{Change, Context, Entry, Error, Job, Scheduler};
