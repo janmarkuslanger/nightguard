@@ -1,6 +1,7 @@
 use std::{
     cmp::Reverse,
     collections::BinaryHeap,
+    panic::{AssertUnwindSafe, catch_unwind},
     time::{Duration, Instant},
 };
 
@@ -70,7 +71,8 @@ impl Scheduler {
             timeout: entry.timeout,
         };
 
-        let result = entry.job.run(&ctx);
+        let result = catch_unwind(AssertUnwindSafe(|| entry.job.run(&ctx)))
+            .unwrap_or_else(|_| Err("job panicked".into()));
 
         let next = due + entry.every;
         let next = if next > now { next } else { now + entry.every };
@@ -230,5 +232,28 @@ mod tests {
 
         assert!(change.result.is_err());
         assert_eq!(scheduler.slots[0].last_ok, Some(false));
+    }
+
+    struct PanicJob;
+
+    impl Job for PanicJob {
+        fn run(&self, _ctx: &Context) -> Result<(), Error> {
+            panic!("bug in job");
+        }
+    }
+
+    #[test]
+    fn run_next_survives_a_panicking_job() {
+        let now = Instant::now();
+        let mut broken = entry("broken");
+        broken.job = Box::new(PanicJob);
+        let mut scheduler = Scheduler::new(vec![broken, entry("a")], now);
+
+        let first = scheduler.run_next(now).unwrap();
+        let second = scheduler.run_next(now).unwrap();
+
+        assert_eq!(first.name, "broken");
+        assert_eq!(first.result.unwrap_err().to_string(), "job panicked");
+        assert_eq!(second.name, "a");
     }
 }
