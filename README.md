@@ -83,6 +83,41 @@ Fails when a file system is fuller than allowed. The percentage is calculated li
 | `path` | yes | any path on the file system |
 | `max_percent` | yes | highest allowed usage, 1 to 99 |
 
+## Local development
+
+```sh
+git clone https://github.com/janmarkuslanger/nightguard
+cd nightguard
+cargo run -p nightguard -- demo.toml
+```
+
+`demo.toml` checks the root file system and `http://127.0.0.1:8080`. Without a server on that port, the job `local` fails. Start one in a second terminal to see it recover:
+
+```sh
+python3 -m http.server 8080 --bind 127.0.0.1
+```
+
+Run these checks before you commit:
+
+```sh
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+```
+
+Build with a single job type to check that its Cargo feature works alone:
+
+```sh
+cargo build -p nightguard --no-default-features --features uptime-check
+```
+
+The code is split into two crates:
+
+| Path | Content |
+| --- | --- |
+| `crates/nightguard` | the program: config, registry, job types, main loop |
+| [`crates/scheduler`](crates/scheduler/README.md) | the scheduler library, uses only `std` |
+
 ## Add a job type
 
 Job types are compiled in. They live in the `nightguard` crate (`crates/nightguard`). Each one is a Cargo feature with its own dependencies.
