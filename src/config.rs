@@ -1,4 +1,4 @@
-use std::num::NonZeroU64;
+use std::{collections::HashSet, num::NonZeroU64};
 
 use serde::Deserialize;
 
@@ -22,7 +22,36 @@ pub struct JobConfig {
 
 pub fn parse(text: &str) -> Result<Config, Box<dyn std::error::Error>> {
     let config = toml::from_str(text)?;
+    validate(&config)?;
     Ok(config)
+}
+
+fn validate(config: &Config) -> Result<(), Box<dyn std::error::Error>> {
+    if config.jobs.is_empty() {
+        return Err("config has no jobs".into());
+    }
+
+    let mut names = HashSet::new();
+
+    for job in &config.jobs {
+        if job.name.is_empty() {
+            return Err("job name is empty".into());
+        }
+
+        if !names.insert(&job.name) {
+            return Err(format!("job {:?}: name is used twice", job.name).into());
+        }
+
+        if job.timeout > job.every {
+            return Err(format!(
+                "job {:?}: timeout ({}) is bigger than every ({})",
+                job.name, job.timeout, job.every
+            )
+            .into());
+        }
+    }
+
+    Ok(())
 }
 
 #[cfg(test)]
