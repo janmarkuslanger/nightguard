@@ -2,13 +2,17 @@ mod config;
 mod job;
 mod scheduler;
 
+use job::Registry;
 use scheduler::{Change, Context, Entry, Error, Job, Scheduler};
+use serde::Deserialize;
 use std::{
     thread::sleep,
     time::{Duration, Instant},
 };
 
-// Temporary: replaced by config and real job types.
+// Temporary: replaced by real job types.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct FileExists {
     path: String,
 }
@@ -20,6 +24,11 @@ impl Job for FileExists {
     }
 }
 
+fn build_file_exists(with: toml::Table) -> Result<Box<dyn Job>, Error> {
+    let job: FileExists = with.try_into()?;
+    Ok(Box::new(job))
+}
+
 fn report(change: &Change) {
     match &change.result {
         Ok(()) => println!("{}: OK", change.name),
@@ -27,15 +36,36 @@ fn report(change: &Change) {
     }
 }
 
-fn main() {
-    let entries = vec![Entry {
-        name: "demo".to_string(),
-        every: Duration::from_secs(2),
-        timeout: Duration::from_secs(1),
-        job: Box::new(FileExists {
-            path: "/tmp/rounds-demo".to_string(),
-        }),
-    }];
+fn load(path: &str, registry: &Registry) -> Result<Vec<Entry>, Error> {
+    let text = std::fs::read_to_string(path).map_err(|error| format!("{path}: {error}"))?;
+    let config = config::parse(&text)?;
+    let mut entries = Vec::new();
+
+    for job in config.jobs {
+        let built = registry
+            .build(&job.kind, job.with)
+            .map_err(|error| format!("job {:?}: {error}", job.name))?;
+
+        entries.push(Entry {
+            name: job.name,
+            every: Duration::from_secs(job.every.get()),
+            timeout: Duration::from_secs(job.timeout.get()),
+            job: built,
+        });
+    }
+
+    Ok(entries)
+}
+
+fn run() -> Result<(), Error> {
+    let path = std::env::args()
+        .nth(1)
+        .ok_or("usage: rounds <config.toml>")?;
+
+    let mut registry = Registry::default();
+    registry.register("file", Box::new(build_file_exists));
+
+    let entries = load(&path, &registry)?;
     let mut scheduler = Scheduler::new(entries, Instant::now());
 
     while let Some(due) = scheduler.next_due() {
@@ -44,5 +74,14 @@ fn main() {
         if let Some(change) = scheduler.run_next(Instant::now()) {
             report(&change);
         }
+    }
+
+    Ok(())
+}
+
+fn main() {
+    if let Err(error) = run() {
+        eprintln!("error: {error}");
+        std::process::exit(1);
     }
 }

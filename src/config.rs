@@ -20,13 +20,13 @@ pub struct JobConfig {
     pub with: toml::Table,
 }
 
-pub fn parse(text: &str) -> Result<Config, Box<dyn std::error::Error>> {
+pub fn parse(text: &str) -> Result<Config, Box<dyn std::error::Error + Send + Sync>> {
     let config = toml::from_str(text)?;
     validate(&config)?;
     Ok(config)
 }
 
-fn validate(config: &Config) -> Result<(), Box<dyn std::error::Error>> {
+fn validate(config: &Config) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     if config.jobs.is_empty() {
         return Err("config has no jobs".into());
     }

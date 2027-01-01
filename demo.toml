@@ -1,0 +1,6 @@
+[[job]]
+name = "demo"
+type = "file"
+every = 2
+timeout = 1
+with = { path = "/tmp/rounds-demo" }
