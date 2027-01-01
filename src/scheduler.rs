@@ -31,6 +31,11 @@ pub struct Scheduler {
     queue: BinaryHeap<Reverse<(Instant, usize)>>,
 }
 
+pub struct Change {
+    pub name: String,
+    pub result: Result<(), Error>,
+}
+
 impl Scheduler {
     pub fn new(entries: Vec<Entry>, now: Instant) -> Self {
         let mut slots = Vec::new();
@@ -50,6 +55,29 @@ impl Scheduler {
     pub fn next_due(&self) -> Option<Instant> {
         let Reverse((due, _)) = self.queue.peek()?;
         Some(*due)
+    }
+
+    pub fn run_next(&mut self, now: Instant) -> Option<Change> {
+        if self.next_due()? > now {
+            return None;
+        }
+
+        let Reverse((due, index)) = self.queue.pop()?;
+        let entry = &self.slots[index].entry;
+
+        let ctx = Context {
+            timeout: entry.timeout,
+        };
+
+        let result = entry.job.run(&ctx);
+        let next = due + entry.every;
+        let next = if next > now { next } else { now + entry.every };
+        self.queue.push(Reverse((next, index)));
+
+        Some(Change {
+            name: entry.name.clone(),
+            result,
+        })
     }
 }
 
@@ -120,5 +148,53 @@ mod tests {
         let scheduler = Scheduler::new(vec![], Instant::now());
 
         assert_eq!(scheduler.next_due(), None);
+    }
+
+    #[test]
+    fn run_next_runs_a_due_job_and_schedules_it_again() {
+        let now = Instant::now();
+        let mut scheduler = Scheduler::new(vec![entry("a")], now);
+
+        let change = scheduler.run_next(now).unwrap();
+
+        assert_eq!(change.name, "a");
+        assert!(change.result.is_err());
+        assert_eq!(scheduler.next_due(), Some(now + Duration::from_secs(60)));
+    }
+
+    #[test]
+    fn run_next_does_nothing_before_a_job_is_due() {
+        let now = Instant::now();
+        let mut scheduler = Scheduler::new(vec![entry("a")], now);
+        scheduler.run_next(now);
+
+        let too_early = now + Duration::from_secs(59);
+
+        assert!(scheduler.run_next(too_early).is_none());
+        assert_eq!(scheduler.next_due(), Some(now + Duration::from_secs(60)));
+    }
+
+    #[test]
+    fn run_next_does_not_drift_when_a_job_starts_late() {
+        let now = Instant::now();
+        let mut scheduler = Scheduler::new(vec![entry("a")], now);
+
+        scheduler.run_next(now + Duration::from_secs(5));
+
+        assert_eq!(scheduler.next_due(), Some(now + Duration::from_secs(60)));
+    }
+
+    #[test]
+    fn run_next_skips_missed_runs() {
+        let now = Instant::now();
+        let mut scheduler = Scheduler::new(vec![entry("a")], now);
+
+        let much_later = now + Duration::from_secs(600);
+        scheduler.run_next(much_later);
+
+        assert_eq!(
+            scheduler.next_due(),
+            Some(much_later + Duration::from_secs(60))
+        );
     }
 }
