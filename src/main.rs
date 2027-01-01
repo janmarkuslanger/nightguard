@@ -4,36 +4,19 @@ mod registry;
 mod scheduler;
 
 use registry::Registry;
-use scheduler::{Change, Context, Entry, Error, Job, Scheduler};
-use serde::Deserialize;
+use scheduler::{Change, Entry, Error, Scheduler};
 use std::{
     thread::sleep,
     time::{Duration, Instant},
 };
 
-// Temporary: replaced by real job types.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct FileExists {
-    path: String,
-}
-
-impl Job for FileExists {
-    fn run(&self, _ctx: &Context) -> Result<(), Error> {
-        std::fs::metadata(&self.path)?;
-        Ok(())
-    }
-}
-
-fn build_file_exists(with: toml::Table) -> Result<Box<dyn Job>, Error> {
-    let job: FileExists = with.try_into()?;
-    Ok(Box::new(job))
-}
-
 fn report(change: &Change) {
     match &change.result {
         Ok(()) => println!("{}: OK", change.name),
-        Err(error) => println!("{}: FAILED {error}", change.name),
+        Err(error) => {
+            let reason = error.to_string().replace('\n', " ");
+            println!("{}: FAILED {reason}", change.name);
+        }
     }
 }
 
@@ -58,17 +41,7 @@ fn load(path: &str, registry: &Registry) -> Result<Vec<Entry>, Error> {
     Ok(entries)
 }
 
-fn run() -> Result<(), Error> {
-    let path = std::env::args()
-        .nth(1)
-        .ok_or("usage: rounds <config.toml>")?;
-
-    let mut registry = Registry::default();
-    registry.register("file", Box::new(build_file_exists));
-
-    let entries = load(&path, &registry)?;
-    let mut scheduler = Scheduler::new(entries, Instant::now());
-
+fn run_loop(mut scheduler: Scheduler) {
     while let Some(due) = scheduler.next_due() {
         sleep(due.saturating_duration_since(Instant::now()));
 
@@ -76,6 +49,18 @@ fn run() -> Result<(), Error> {
             report(&change);
         }
     }
+}
+
+fn run() -> Result<(), Error> {
+    let path = std::env::args()
+        .nth(1)
+        .ok_or("usage: rounds <config.toml>")?;
+
+    let mut registry = Registry::default();
+    registry.register("uptime-check", Box::new(job::uptime_check::build));
+
+    let entries = load(&path, &registry)?;
+    run_loop(Scheduler::new(entries, Instant::now()));
 
     Ok(())
 }

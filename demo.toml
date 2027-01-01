@@ -1,6 +1,6 @@
 [[job]]
-name = "demo"
-type = "file"
+name = "local"
+type = "uptime-check"
 every = 2
 timeout = 1
-with = { path = "/tmp/rounds-demo" }
+with = { url = "http://127.0.0.1:8080" }
